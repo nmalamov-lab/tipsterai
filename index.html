@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TipsterAI — AI-Powered Football Predictions</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -382,10 +382,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
 </div>
 
 <script>
-// Supabase
+// Supabase — инициализира се след зареждане на CDN
 const SUPABASE_URL = 'https://qlvjzpghrblcfpsfbpxt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_sF6s_h8mYvjyMzTaYCixLA_jCLjEZi4';
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let supabase = null;
 
 let isLoggedIn = false;
 let currentPlan = 'demo';
@@ -636,7 +636,15 @@ document.getElementById('chatInput').addEventListener('input', function(){
 });
 
 // Restore session on page load
-(async () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  // Init Supabase след като CDN е зареден
+  if(window.supabase){
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } else {
+    console.warn('Supabase CDN not loaded');
+    return;
+  }
+
   const { data: { session } } = await supabase.auth.getSession();
   if(session){
     const { data: profile } = await supabase
@@ -654,7 +662,7 @@ document.getElementById('chatInput').addEventListener('input', function(){
       updateCreditMeter();
     }
   }
-})();
+});
 </script>
 </body>
 </html>
