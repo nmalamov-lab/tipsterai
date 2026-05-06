@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TipsterAI — AI-Powered Football Predictions</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;--surface:#111;--surface2:#181818;--border:#222;
+  --text:#f0f0f0;--muted:#666;--accent:#c9f23e;--accent-dim:#a8cc2a;
+  --font:'DM Sans',sans-serif;--serif:'DM Serif Display',serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;min-height:100vh}
+
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,10,10,0.95);backdrop-filter:blur(8px);z-index:100}
+.logo{font-family:var(--serif);font-size:22px;letter-spacing:-0.5px;color:var(--accent)}
+.logo span{color:var(--text)}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;cursor:pointer;transition:color 0.2s}
+.nav-links a:hover{color:var(--text)}
+.btn-nav{background:var(--accent);color:#0a0a0a;border:none;padding:8px 22px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);transition:background 0.2s}
+.btn-nav:hover{background:var(--accent-dim)}
+
+.page{display:none;animation:fadeIn 0.25s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* HERO */
+.hero{padding:90px 40px 60px;max-width:700px;margin:0 auto;text-align:center}
+.hero-badge{display:inline-block;background:#1a1a1a;border:1px solid var(--border);color:var(--muted);font-size:12px;padding:5px 16px;border-radius:20px;margin-bottom:28px;letter-spacing:0.5px}
+.hero h1{font-family:var(--serif);font-size:52px;line-height:1.1;margin-bottom:22px;letter-spacing:-1.5px}
+.hero h1 em{color:var(--accent);font-style:italic}
+.hero p{color:var(--muted);font-size:16px;margin-bottom:40px;line-height:1.7;max-width:500px;margin-left:auto;margin-right:auto}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
+.btn-cta{background:var(--accent);color:#0a0a0a;border:none;padding:14px 34px;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-cta:hover{background:var(--accent-dim);transform:translateY(-1px)}
+.btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border);padding:14px 34px;border-radius:8px;font-size:15px;cursor:pointer;font-family:var(--font);transition:all 0.2s}
+.btn-secondary:hover{border-color:#444}
+
+.stats-bar{display:flex;justify-content:center;gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.stat{text-align:center;padding:32px 48px;border-right:1px solid var(--border)}
+.stat:last-child{border-right:none}
+.stat-num{font-family:var(--serif);font-size:34px;color:var(--accent)}
+.stat-label{font-size:12px;color:var(--muted);margin-top:3px}
+
+.section{padding:70px 40px;max-width:780px;margin:0 auto}
+.section-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+.section h2{font-family:var(--serif);font-size:36px;margin-bottom:44px;letter-spacing:-0.5px}
+.features-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--border)}
+.feature{background:var(--surface);padding:32px;transition:background 0.2s}
+.feature:hover{background:var(--surface2)}
+.feat-icon{font-size:24px;margin-bottom:16px}
+.feat-title{font-size:15px;font-weight:500;margin-bottom:8px}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* PRICING */
+.pricing-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:10px}
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:32px;transition:border-color 0.2s;cursor:pointer;position:relative}
+.plan:hover{border-color:#333}
+.plan.featured{border-color:var(--accent)}
+.plan-badge{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--accent);color:#0a0a0a;font-size:11px;font-weight:500;padding:3px 16px;border-radius:20px;white-space:nowrap}
+.plan-name{font-size:11px;color:var(--muted);margin-bottom:10px;letter-spacing:1.5px;text-transform:uppercase}
+.plan-price{font-family:var(--serif);font-size:40px;margin-bottom:6px;letter-spacing:-1px}
+.plan-price span{font-family:var(--font);font-size:14px;color:var(--muted)}
+.plan-desc{font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.5;min-height:40px}
+.plan-features{list-style:none;font-size:13px;display:flex;flex-direction:column;gap:11px;margin-bottom:28px}
+.plan-features li::before{content:"✓ ";color:var(--accent)}
+.plan-features li.no::before{content:"✗ ";color:var(--muted)}
+.plan-features li.no{color:var(--muted)}
+.btn-plan{width:100%;padding:12px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font);border:1px solid var(--border);background:transparent;color:var(--text);transition:all 0.2s}
+.plan.featured .btn-plan{background:var(--accent);color:#0a0a0a;border-color:var(--accent)}
+.btn-plan:hover{background:var(--surface2)}
+.plan.featured .btn-plan:hover{background:var(--accent-dim)}
+
+/* CHAT */
+.chat-layout{display:flex;height:calc(100vh - 57px)}
+.sidebar{width:230px;border-right:1px solid var(--border);padding:20px 0;background:var(--surface);flex-shrink:0;overflow-y:auto}
+.sidebar-title{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;padding:0 18px 14px}
+.sidebar-item{padding:11px 18px;font-size:13px;color:var(--muted);cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-item:hover{color:var(--text);background:var(--surface2)}
+.sidebar-item.active{color:var(--text);border-left-color:var(--accent);background:var(--surface2)}
+.sidebar-section{padding:22px 18px 8px;font-size:11px;letter-spacing:1px;color:#3a3a3a;text-transform:uppercase}
+.chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.chat-header-title{font-size:14px;font-weight:500}
+.plan-chip{background:#1a1a1a;border:1px solid var(--border);color:var(--accent);font-size:11px;padding:4px 14px;border-radius:20px}
+.messages{flex:1;overflow-y:auto;padding:28px;display:flex;flex-direction:column;gap:22px;scrollbar-width:thin;scrollbar-color:#222 transparent}
+.msg{max-width:82%}
+.msg.ai{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.msg-bubble{padding:14px 20px;border-radius:12px;font-size:14px;line-height:1.65}
+.msg.ai .msg-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+.msg.user .msg-bubble{background:var(--accent);color:#0a0a0a}
+.msg-meta{font-size:11px;color:var(--muted);margin-top:6px;padding:0 4px}
+.msg.user .msg-meta{text-align:right}
+.confidence{display:inline-flex;align-items:center;gap:6px;background:#1a1a1a;border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;margin-top:10px}
+.conf-dot{width:7px;height:7px;border-radius:50%}
+.high{background:var(--accent)}.mid{background:#d4af37}.low{background:#555}
+.suggested-chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 28px;flex-shrink:0}
+.chip{background:transparent;border:1px solid var(--border);color:var(--muted);font-size:12px;padding:6px 16px;border-radius:20px;cursor:pointer;font-family:var(--font);transition:all 0.15s}
+.chip:hover{border-color:#444;color:var(--text)}
+.chat-input-area{padding:16px 28px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end;flex-shrink:0}
+.chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:14px;color:var(--text);font-family:var(--font);resize:none;outline:none;min-height:48px;max-height:120px;transition:border-color 0.2s}
+.chat-input:focus{border-color:#333}
+.chat-input::placeholder{color:#444}
+.btn-send{background:var(--accent);color:#0a0a0a;border:none;border-radius:10px;width:48px;height:48px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.2s}
+.btn-send:hover{background:var(--accent-dim)}
+
+/* LOGIN */
+.login-wrap{max-width:420px;margin:80px auto;padding:0 32px}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:44px 40px}
+.login-title{font-family:var(--serif);font-size:28px;margin-bottom:6px}
+.login-sub{color:var(--muted);font-size:13px;margin-bottom:36px}
+.form-group{margin-bottom:20px}
+.form-label{display:block;font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:0.3px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:14px;color:var(--text);font-family:var(--font);outline:none;transition:border-color 0.2s}
+.form-input:focus{border-color:#444}
+.form-input::placeholder{color:#3a3a3a}
+.btn-full{width:100%;padding:13px;border-radius:8px;background:var(--accent);color:#0a0a0a;border:none;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font);margin-top:10px;transition:background 0.2s}
+.btn-full:hover{background:var(--accent-dim)}
+.divider{border:none;border-top:1px solid var(--border);margin:28px 0}
+
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite;margin:0 2px}
+.typing span:nth-child(2){animation-delay:0.2s}
+.typing span:nth-child(3){animation-delay:0.4s}
+@keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+
+/* HAMBURGER */
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px;background:none;border:none}
+.hamburger span{display:block;width:22px;height:2px;background:var(--text);border-radius:2px;transition:all 0.2s}
+.mobile-menu{display:none;position:fixed;inset:57px 0 0 0;background:var(--bg);z-index:99;flex-direction:column;padding:24px;gap:4px;border-top:1px solid var(--border)}
+.mobile-menu.open{display:flex}
+.mobile-menu a{color:var(--text);font-size:18px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;text-decoration:none}
+.mobile-menu .btn-nav{margin-top:12px;width:100%;padding:14px;font-size:15px;border-radius:8px}
+
+/* MOBILE BOTTOM NAV (chat) */
+.mobile-bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:50}
+.mobile-bottom-nav-inner{display:flex;justify-content:space-around}
+.mob-nav-btn{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px;font-family:var(--font);transition:color 0.15s}
+.mob-nav-btn span{font-size:20px}
+.mob-nav-btn.active{color:var(--accent)}
+
+@media(max-width:768px){
+  nav{padding:14px 18px}
+  .nav-links{display:none}
+  .hamburger{display:flex}
+
+  /* HOME */
+  .hero{padding:50px 20px 40px}
+  .hero h1{font-size:34px;letter-spacing:-0.5px}
+  .hero p{font-size:14px}
+  .btn-cta,.btn-secondary{padding:12px 22px;font-size:14px}
+  .stats-bar{flex-wrap:wrap}
+  .stat{padding:20px 28px;flex:1 1 50%;border-right:none;border-bottom:1px solid var(--border)}
+  .stat:nth-child(odd){border-right:1px solid var(--border)}
+  .stat:nth-last-child(-n+2){border-bottom:none}
+  .section{padding:44px 20px}
+  .section h2{font-size:26px;margin-bottom:28px}
+  .features-grid{grid-template-columns:1fr}
+  .feature{padding:22px}
+
+  /* PRICING */
+  .pricing-grid{grid-template-columns:1fr;gap:14px}
+  .plan{padding:24px}
+
+  /* CHAT */
+  .sidebar{display:none}
+  .chat-layout{height:calc(100vh - 57px - 60px)}
+  .chat-header{padding:12px 16px}
+  .messages{padding:16px}
+  .suggested-chips{padding:8px 16px;gap:6px}
+  .chip{font-size:11px;padding:5px 12px}
+  .chat-input-area{padding:10px 14px}
+  .chat-input{font-size:14px;padding:10px 14px}
+  .msg{max-width:92%}
+  .mobile-bottom-nav{display:block}
+
+  /* LOGIN */
+  .login-wrap{margin:40px auto;padding:0 16px}
+  .login-box{padding:28px 22px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Tipster<span>AI</span></div>
+  <div class="nav-links">
+    <a onclick="showPage('home')">Home</a>
+    <a onclick="showPage('pricing')">Pricing</a>
+    <a onclick="showPage('chat')">Chat</a>
+    <button class="btn-nav" onclick="showPage('login')" id="nav-login">Sign In</button>
+  </div>
+  <button class="hamburger" onclick="toggleMenu()" id="hamburger">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobile-menu">
+  <a onclick="showPage('home');closeMenu()">Home</a>
+  <a onclick="showPage('pricing');closeMenu()">Pricing</a>
+  <a onclick="showPage('chat');closeMenu()">Chat</a>
+  <button class="btn-nav" onclick="showPage('login');closeMenu()" id="nav-login-mob">Sign In</button>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-badge">⚽ tipsterai.app · AI-Powered Football Predictions</div>
+    <h1>Predict <em>smarter</em>,<br>win more</h1>
+    <p>An AI assistant specialised in football match analysis. Stats, form, odds — all in one place.</p>
+    <div class="hero-btns">
+      <button class="btn-cta" onclick="showPage('pricing')">Choose a plan</button>
+      <button class="btn-secondary" onclick="showPage('chat')">Try demo chat</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num">78%</div><div class="stat-label">prediction accuracy</div></div>
+    <div class="stat"><div class="stat-num">12k+</div><div class="stat-label">matches analysed</div></div>
+    <div class="stat"><div class="stat-num">35+</div><div class="stat-label">leagues covered</div></div>
+    <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">AI access</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Features</div>
+    <h2>Everything for the smart bet</h2>
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feat-icon">📊</div>
+        <div class="feat-title">Deep Statistical Analysis</div>
+        <div class="feat-desc">AI processes form, home/away advantage, head-to-head records and last 10 matches for each team.</div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon">💬</div>
+        <div class="feat-title">Real-time AI Chat</div>
+        <div class="feat-desc">Ask "Will Mbappé score?" and get a data-backed answer in seconds.</div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon">🎯</div>
+        <div class="feat-title">Confidence Score</div>
+        <div class="feat-desc">Every prediction comes with a confidence % — you always know how certain the AI is.</div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon">🏆</div>
+        <div class="feat-title">Top Leagues & Tournaments</div>
+        <div class="feat-desc">Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League and 30+ more.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="page" id="page-pricing">
+  <div class="section" style="max-width:820px">
+    <div class="section-label">Subscriptions</div>
+    <h2>Choose your plan</h2>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:32px;font-size:13px;color:var(--muted);line-height:1.6">
+      💡 <strong style="color:var(--text);font-weight:500">How do credits work?</strong> Each message costs 1–3 credits based on length. Short question = 1 credit. In-depth analysis = 3 credits. Credits reset every month.
+    </div>
+    <div class="pricing-grid">
+      <div class="plan" onclick="choosePlan('basic', 500)">
+        <div class="plan-name">Starter</div>
+        <div class="plan-price">4.99 <span>€/mo</span></div>
+        <div class="plan-desc">For beginners who want to explore AI football predictions</div>
+        <ul class="plan-features">
+          <li>500 credits / month</li>
+          <li>~150–500 queries</li>
+          <li>Top 5 leagues</li>
+          <li>Basic statistical analysis</li>
+          <li class="no">Confidence scores</li>
+        </ul>
+        <button class="btn-plan">Choose plan</button>
+      </div>
+
+      <div class="plan featured" onclick="choosePlan('pro', 3000)">
+        <div class="plan-badge">Most popular</div>
+        <div class="plan-name">Pro</div>
+        <div class="plan-price">9.99 <span>€/mo</span></div>
+        <div class="plan-desc">For serious punters who want full AI analysis</div>
+        <ul class="plan-features">
+          <li>3,000 credits / month</li>
+          <li>~1,000–3,000 queries</li>
+          <li>35+ leagues & tournaments</li>
+          <li>Full statistical analysis</li>
+          <li>Confidence scores</li>
+        </ul>
+        <button class="btn-plan">Choose plan</button>
+      </div>
+
+      <div class="plan" onclick="choosePlan('elite', 10000)">
+        <div class="plan-name">Elite</div>
+        <div class="plan-price">19.99 <span>€/mo</span></div>
+        <div class="plan-desc">Full access, priority processing and early predictions</div>
+        <ul class="plan-features">
+          <li>10,000 credits / month</li>
+          <li>~3,300–10,000 queries</li>
+          <li>All leagues + exclusives</li>
+          <li>Full statistical analysis</li>
+          <li>Confidence scores</li>
+          <li>Early predictions</li>
+        </ul>
+        <button class="btn-plan">Choose plan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="page" id="page-chat">
+  <div class="chat-layout">
+    <div class="sidebar">
+      <div class="sidebar-title">Sessions</div>
+      <div class="sidebar-item active">+ New session</div>
+      <div class="sidebar-section">Recent</div>
+      <div class="sidebar-item">Real Madrid analysis</div>
+      <div class="sidebar-item">Man City form</div>
+      <div class="sidebar-item">UCL quarter-finals</div>
+      <div class="sidebar-item">Bundesliga predictions</div>
+      <div class="sidebar-item">Serie A top matches</div>
+    </div>
+    <div class="chat-main">
+      <div class="chat-header">
+        <div class="chat-header-title">TipsterAI Assistant</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div id="credit-meter" style="display:none;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+            <div style="width:80px;height:4px;background:#222;border-radius:2px;overflow:hidden">
+              <div id="credit-bar" style="height:100%;background:var(--accent);border-radius:2px;transition:width 0.4s"></div>
+            </div>
+            <span id="credit-label">— credits</span>
+          </div>
+          <div class="plan-chip" id="plan-chip">⚡ Demo mode</div>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="suggested-chips" id="chips">
+        <button class="chip" onclick="sendSuggestion('Analyse Real Madrid vs Barcelona this Saturday')">Real vs Barca</button>
+        <button class="chip" onclick="sendSuggestion('Who will score the most goals in the Premier League this weekend?')">Top scorers</button>
+        <button class="chip" onclick="sendSuggestion('Give me your top 3 predictions for this week')">Top picks</button>
+        <button class="chip" onclick="sendSuggestion('What is Bayern Munich\'s form over the last 5 matches?')">Bayern form</button>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="chatInput" placeholder="Ask about a match, player or prediction..." rows="1" onkeydown="handleKey(event)"></textarea>
+        <button class="btn-send" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<div class="mobile-bottom-nav">
+  <div class="mobile-bottom-nav-inner">
+    <button class="mob-nav-btn active" id="mob-home" onclick="showPage('home');setMobActive('mob-home')"><span>🏠</span>Home</button>
+    <button class="mob-nav-btn" id="mob-pricing" onclick="showPage('pricing');setMobActive('mob-pricing')"><span>💳</span>Pricing</button>
+    <button class="mob-nav-btn" id="mob-chat" onclick="showPage('chat');setMobActive('mob-chat')"><span>💬</span>Chat</button>
+    <button class="mob-nav-btn" id="mob-login" onclick="showPage('login');setMobActive('mob-login')"><span>👤</span>Sign In</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="page" id="page-login">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to access your AI predictions</div>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input class="form-input" type="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn-full" onclick="loginDemo()">Sign in</button>
+      <hr class="divider">
+      <div style="text-align:center;font-size:13px;color:var(--muted)">No account? <a onclick="showPage('pricing')" style="color:var(--accent);cursor:pointer;text-decoration:none">Choose a plan →</a></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Supabase
+const SUPABASE_URL = 'https://qlvjzpghrblcfpsfbpxt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_sF6s_h8mYvjyMzTaYCixLA_jCLjEZi4';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let isLoggedIn = false;
+let currentPlan = 'demo';
+let credits = 0;
+let maxCredits = 0;
+let msgCount = 0;
+const demoLimit = 3;
+let chatHistory = [];
+
+const planCredits = {basic: 500, pro: 3000, elite: 10000};
+const planNames = {basic:'Starter ⭐', pro:'Pro 🏆', elite:'Elite 💎'};
+
+function toggleMenu(){
+  const m = document.getElementById('mobile-menu');
+  m.classList.toggle('open');
+}
+function closeMenu(){
+  document.getElementById('mobile-menu').classList.remove('open');
+}
+function setMobActive(id){
+  document.querySelectorAll('.mob-nav-btn').forEach(b=>b.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(id==='chat' && document.getElementById('messages').children.length===0){
+    addAIMessage('Hi! I\'m TipsterAI — your AI assistant for football predictions at tipsterai.app. ⚽\n\nAsk me about any match, player or league, and I\'ll give you a data-backed prediction. I\'m specialised in football only — feel free to write in any language!');
+  }
+}
+
+function updateCreditMeter(){
+  const meter = document.getElementById('credit-meter');
+  const bar = document.getElementById('credit-bar');
+  const label = document.getElementById('credit-label');
+  if(!isLoggedIn){ meter.style.display='none'; return; }
+  meter.style.display = 'flex';
+  const pct = maxCredits > 0 ? Math.max(0, (credits / maxCredits) * 100) : 0;
+  bar.style.width = pct + '%';
+  bar.style.background = pct > 50 ? 'var(--accent)' : pct > 20 ? '#d4af37' : '#e05050';
+  label.textContent = credits.toLocaleString() + ' credits';
+}
+
+function choosePlan(plan, creditsAmount){
+  currentPlan = plan;
+  isLoggedIn = true;
+  credits = creditsAmount || planCredits[plan];
+  maxCredits = credits;
+  document.getElementById('plan-chip').textContent = planNames[plan];
+  document.getElementById('nav-login').textContent = 'Account';
+  updateCreditMeter();
+  showPage('chat');
+}
+
+async function loginDemo(){
+  const email = document.querySelector('.form-input[type="email"]').value.trim();
+  const password = document.querySelector('.form-input[type="password"]').value.trim();
+
+  if(!email || !password){
+    alert('Please enter your email and password.');
+    return;
+  }
+
+  const btn = document.querySelector('.btn-full');
+  btn.textContent = 'Signing in...';
+  btn.disabled = true;
+
+  // Try sign in first
+  let { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+  if(error){
+    if(error.message.toLowerCase().includes('invalid') || error.message.toLowerCase().includes('credentials')){
+      // Account doesn't exist — create it
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({ email, password });
+      if(signUpError){ alert('Error: ' + signUpError.message); btn.textContent='Sign in'; btn.disabled=false; return; }
+      data = signUpData;
+      alert('Account created! You can now use the demo chat. To activate a plan, choose one from Pricing.');
+    } else {
+      alert('Error: ' + error.message);
+      btn.textContent = 'Sign in'; btn.disabled = false;
+      return;
+    }
+  }
+
+  // Load profile
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', data.user.id)
+    .single();
+
+  btn.textContent = 'Sign in'; btn.disabled = false;
+
+  if(profile && profile.plan && profile.plan !== 'none'){
+    isLoggedIn = true;
+    currentPlan = profile.plan;
+    credits = profile.credits;
+    maxCredits = profile.credits_max;
+    document.getElementById('plan-chip').textContent = planNames[profile.plan] || profile.plan;
+    document.getElementById('nav-login').textContent = 'Account';
+    document.getElementById('nav-login-mob') && (document.getElementById('nav-login-mob').textContent = 'Account');
+    updateCreditMeter();
+    showPage('chat');
+  } else {
+    // No active plan — go to pricing
+    showPage('pricing');
+    alert('Signed in! Please choose a plan to get started.');
+  }
+}
+
+function calcCost(text){
+  const len = text.length;
+  if(len < 60) return 1;
+  if(len < 150) return 2;
+  return 3;
+}
+
+function addAIMessage(text, confidence=null){
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  const formatted = text.replace(/\n/g,'<br>');
+  let confHtml = '';
+  if(confidence !== null){
+    const cls = confidence >= 70 ? 'high' : confidence >= 50 ? 'mid' : 'low';
+    const label = confidence >= 70 ? 'High confidence' : confidence >= 50 ? 'Medium confidence' : 'Low confidence';
+    confHtml = `<div class="confidence"><div class="conf-dot ${cls}"></div>${confidence}% — ${label}</div>`;
+  }
+  div.innerHTML = `<div class="msg-bubble">${formatted}${confHtml}</div><div class="msg-meta">TipsterAI · now</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMessage(text, cost){
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  const costBadge = isLoggedIn ? `<span style="font-size:10px;color:rgba(10,10,10,0.5);margin-left:6px">−${cost} cr.</span>` : '';
+  div.innerHTML = `<div class="msg-bubble">${text}${costBadge}</div><div class="msg-meta">You · now</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing-ind';
+  div.innerHTML = `<div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping(){
+  const el = document.getElementById('typing-ind');
+  if(el) el.remove();
+}
+
+async function sendMessage(){
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if(!text) return;
+
+  if(!isLoggedIn && msgCount >= demoLimit){
+    addAIMessage('🔒 Demo limit reached. Choose a subscription plan to get full access to TipsterAI.');
+    setTimeout(()=>showPage('pricing'), 1500);
+    return;
+  }
+
+  if(isLoggedIn && credits <= 0){
+    addAIMessage('⚠️ You\'ve used all your credits for this month. Upgrade your plan to get more.');
+    setTimeout(()=>showPage('pricing'), 1500);
+    return;
+  }
+
+  const cost = calcCost(text);
+  input.value = '';
+  input.style.height = 'auto';
+  addUserMessage(text, cost);
+  document.getElementById('chips').style.display = 'none';
+  msgCount++;
+
+  if(isLoggedIn){
+    credits = Math.max(0, credits - cost);
+    updateCreditMeter();
+  }
+
+  chatHistory.push({role:'user', content: text});
+  showTyping();
+
+  try {
+    const systemPrompt = `You are TipsterAI — an AI assistant specialised exclusively in football predictions at tipsterai.app.
+
+LANGUAGE: Always reply in the same language the user writes in. If they write in Spanish, reply in Spanish. If they write in Bulgarian, reply in Bulgarian. If they write in English, reply in English. Adapt to any language automatically.
+
+OFF-TOPIC RULE: If the question is NOT related to football, football predictions, teams, players, leagues or matches — politely decline in the user's language and explain you are specialised in football predictions only.
+
+Rules for football questions:
+1. Give concrete, well-reasoned predictions based on statistics
+2. Mention team form, home/away advantage, and head-to-head records
+3. Keep it concise — maximum 4-5 sentences
+4. ALWAYS end with a line "Confidence: XX%" (a number between 45 and 90)
+5. No markdown — plain text only
+6. Be confident and specific like a sports analyst`;
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: chatHistory
+      })
+    });
+
+    const data = await resp.json();
+    removeTyping();
+
+    const reply = data.content?.[0]?.text || 'Something went wrong. Please try again.';
+    chatHistory.push({role:'assistant', content: reply});
+
+    const confMatch = reply.match(/[Cc]onfidence[:\s]+(\d+)%|[Уу]вереност[:\s]+(\d+)%|[Сс]игурност[:\s]+(\d+)%|[Cc]onfianza[:\s]+(\d+)%/);
+    const conf = confMatch ? parseInt(confMatch[1] || confMatch[2] || confMatch[3] || confMatch[4]) : null;
+    addAIMessage(reply, conf);
+  } catch(e){
+    removeTyping();
+    if(isLoggedIn){ credits = Math.min(maxCredits, credits + cost); updateCreditMeter(); }
+    addAIMessage('Connection error. Please check your internet and try again.');
+  }
+}
+
+function sendSuggestion(text){
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+function handleKey(e){
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+document.getElementById('chatInput').addEventListener('input', function(){
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// Restore session on page load
+(async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if(session){
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', session.user.id)
+      .single();
+    if(profile && profile.plan && profile.plan !== 'none'){
+      isLoggedIn = true;
+      currentPlan = profile.plan;
+      credits = profile.credits;
+      maxCredits = profile.credits_max;
+      document.getElementById('plan-chip').textContent = planNames[profile.plan] || profile.plan;
+      document.getElementById('nav-login').textContent = 'Account';
+      updateCreditMeter();
+    }
+  }
+})();
+</script>
+</body>
+</html>
